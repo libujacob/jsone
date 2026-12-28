@@ -88,3 +88,14 @@ func Test_Parsing_Array_Success_Cases(t *testing.T) {
 	expected = `[{"a":["b",{"c":[5678090,"test",{"d":[1,2,3,4,5]}]}]},{"example":"json"}]`
 	check(t, expected, ParseJsonArray([]byte(inputJson)).String())
 }
+
+func TestParseNegativeNumbers(t *testing.T) {
+	obj := ParseJsonObject([]byte(`{"number": -1}`))
+	check(t, int64(-1), obj["number"])
+
+	arr := *ParseJsonArray([]byte(`[-0.25, -42, -1e-3, 2E+2]`))
+	check(t, -0.25, arr[0])
+	check(t, int64(-42), arr[1])
+	check(t, -0.001, arr[2])
+	check(t, 200.0, arr[3])
+}
