@@ -19,6 +19,7 @@ package jsone
 import (
 	"log"
 	"strconv"
+	"strings"
 
 	"bramp.net/antlr4/json"                    // The parser
 	"github.com/antlr/antlr4/runtime/Go/antlr" // The antlr library
@@ -104,20 +105,16 @@ func (l *jsonListener) ExitValue(ctx *json.ValueContext) {
 		insertIntoStackTopValue(l, key, value)
 	} else if nil != ctx.NUMBER() {
 		value := ctx.NUMBER().GetText()
-		if !isNumericValue(value) {
-			log.Panicf("Invalid numeric value [%s]!", value)
-		}
-		if isFloatValue(value) {
+		// The lexer has already matched a JSON number. A fraction or
+		// exponent requires floating-point conversion, even without a dot.
+		if strings.ContainsAny(value, ".eE") {
 			numValue, err := strconv.ParseFloat(value, 64)
 			if err != nil {
 				log.Panicf("Invalid numeric value [%s], parsing failed!", value)
 			}
 			insertIntoStackTopValue(l, key, numValue)
 		} else {
-			if len(value) > 1 && value[0:1] == "0" {
-				log.Panicf("Invalid numeric value [%s], only decimal is supported!", value)
-			}
-			numValue, err := strconv.ParseInt(value, 0, 64)
+			numValue, err := strconv.ParseInt(value, 10, 64)
 			if err != nil {
 				log.Panicf("Invalid numeric value [%s], parsing failed!", value)
 			}
@@ -214,28 +211,4 @@ func ParseJsonArray(inData []byte) *A {
 	listener := jsonListener{}
 	antlr.ParseTreeWalkerDefault.Walk(&listener, tree)
 	return listener.jsonArray
-}
-
-// Check the number value is correct
-func isNumericValue(s string) bool {
-	containsDot := 0
-	for _, ch := range s {
-		if ch == '.' {
-			containsDot++
-		} else if ch < '0' || ch > '9' {
-			return false
-		}
-	}
-
-	return containsDot == 0 || containsDot == 1
-}
-
-// Check whether the number is float or not
-func isFloatValue(s string) bool {
-	for _, ch := range s {
-		if ch == '.' {
-			return true
-		}
-	}
-	return false
 }
